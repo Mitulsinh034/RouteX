@@ -7,6 +7,4 @@ import "leaflet/dist/leaflet.css";
 setBaseUrl("/api");
 setAuthTokenGetter(() => localStorage.getItem("routex_token"));
 
-document.documentElement.classList.add("dark");
-
 createRoot(document.getElementById("root")!).render(<App />);

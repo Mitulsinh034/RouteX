@@ -39,7 +39,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="dark flex min-h-screen items-center justify-center bg-background text-foreground px-6">
+    <div className="flex min-h-screen items-center justify-center bg-background text-foreground px-6">
       <form onSubmit={submit} className="w-full max-w-sm space-y-6">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">

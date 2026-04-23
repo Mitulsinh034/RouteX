@@ -40,7 +40,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="dark grid min-h-screen grid-cols-1 bg-background text-foreground md:grid-cols-2">
+    <div className="grid min-h-screen grid-cols-1 bg-background text-foreground md:grid-cols-2">
       <div className="hidden flex-col justify-between border-r border-border bg-card/40 p-12 md:flex">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
