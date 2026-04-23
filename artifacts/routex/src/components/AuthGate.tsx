@@ -24,8 +24,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (!hasToken || isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-3 w-3 animate-pulse rounded-full bg-primary" />
+        <div className="flex flex-col items-center gap-4">
+          <img src="/logo.png" alt="RouteX" className="h-16 w-16 animate-pulse object-contain" />
           <p className="text-xs uppercase tracking-widest text-muted-foreground">Connecting to RouteX</p>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { setToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Radio } from "lucide-react";
+import { LogoLockup } from "@/components/Logo";
 import { useToast } from "@/hooks/use-toast";
 
 export default function RegisterPage() {
@@ -41,17 +41,7 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background text-foreground px-6">
       <form onSubmit={submit} className="w-full max-w-sm space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Radio className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold">RouteX</p>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              SmartRoute AI
-            </p>
-          </div>
-        </div>
+        <LogoLockup size="md" />
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">Request access</h2>
           <p className="mt-1 text-sm text-muted-foreground">Create an operator account.</p>

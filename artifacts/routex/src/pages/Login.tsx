@@ -6,7 +6,8 @@ import { setToken } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Radio, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { LogoLockup } from "@/components/Logo";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
@@ -42,17 +43,7 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen grid-cols-1 bg-background text-foreground md:grid-cols-2">
       <div className="hidden flex-col justify-between border-r border-border bg-card/40 p-12 md:flex">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Radio className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-base font-semibold">RouteX</p>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              SmartRoute AI
-            </p>
-          </div>
-        </div>
+        <LogoLockup size="lg" />
         <div className="space-y-6">
           <h1 className="text-4xl font-semibold leading-tight tracking-tight">
             Mission control for the world&apos;s most demanding fleets.

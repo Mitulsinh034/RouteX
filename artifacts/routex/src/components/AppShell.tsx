@@ -17,6 +17,7 @@ import {
   getGetMeQueryKey,
 } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/Logo";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -42,9 +43,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen w-full bg-background">
       <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-border bg-card/40 backdrop-blur">
         <div className="flex items-center gap-3 border-b border-border px-5 py-5">
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Radio className="h-4 w-4" />
-            <span className="absolute -right-1 -top-1 h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+          <div className="relative">
+            <LogoMark className="h-10 w-10" />
+            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 animate-pulse rounded-full bg-emerald-400 ring-2 ring-card" />
           </div>
           <div>
             <p className="text-sm font-semibold leading-none tracking-tight">RouteX</p>
