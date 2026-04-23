@@ -8,6 +8,7 @@ import {
   Truck,
   Settings as SettingsIcon,
   Radio,
+  Map as MapIcon,
 } from "lucide-react";
 import {
   useAlertsSummary,
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/tracking", label: "Tracking", icon: MapIcon },
   { href: "/shipments", label: "Shipments", icon: Package },
   { href: "/alerts", label: "Alerts", icon: AlertTriangle },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },

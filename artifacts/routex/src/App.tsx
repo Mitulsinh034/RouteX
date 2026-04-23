@@ -6,6 +6,7 @@ import NotFound from "@/pages/not-found";
 import LoginPage from "@/pages/Login";
 import RegisterPage from "@/pages/Register";
 import DashboardPage from "@/pages/Dashboard";
+import TrackingPage from "@/pages/Tracking";
 import ShipmentsPage from "@/pages/Shipments";
 import ShipmentNewPage from "@/pages/ShipmentNew";
 import ShipmentDetailPage from "@/pages/ShipmentDetail";
@@ -42,6 +43,11 @@ function Router() {
       <Route path="/">
         <Protected>
           <DashboardPage />
+        </Protected>
+      </Route>
+      <Route path="/tracking">
+        <Protected>
+          <TrackingPage />
         </Protected>
       </Route>
       <Route path="/shipments">
