@@ -1,5 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { seedIfEmpty } from "./lib/seed";
+import { startSimulator } from "./lib/simulator";
 
 const rawPort = process.env["PORT"];
 
@@ -15,6 +17,15 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
+async function bootstrap(): Promise<void> {
+  try {
+    await seedIfEmpty();
+    await startSimulator();
+  } catch (err) {
+    logger.error({ err }, "bootstrap failed");
+  }
+}
+
 app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
@@ -22,4 +33,5 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+  void bootstrap();
 });

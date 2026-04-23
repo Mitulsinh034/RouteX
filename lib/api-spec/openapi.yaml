@@ -1,36 +1,750 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: RouteX SmartRoute AI - Logistics intelligence API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: shipments
+  - name: routes
+  - name: alerts
+  - name: analytics
+  - name: simulation
+  - name: vehicles
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/HealthStatus"
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /shipments:
+    get:
+      operationId: listShipments
+      tags: [shipments]
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShipmentList" }
+    post:
+      operationId: createShipment
+      tags: [shipments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateShipmentRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shipment" }
+  /shipments/{id}:
+    get:
+      operationId: getShipment
+      tags: [shipments]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShipmentDetail" }
+    delete:
+      operationId: deleteShipment
+      tags: [shipments]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /shipments/{id}/score:
+    get:
+      operationId: scoreShipment
+      tags: [shipments]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RiskScore" }
+
+  /routes/optimize:
+    post:
+      operationId: optimizeRoutes
+      tags: [routes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OptimizeRoutesRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OptimizeRoutesResponse" }
+  /routes/{id}/decide:
+    post:
+      operationId: decideRoute
+      tags: [routes]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DecideRouteRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertList" }
+  /alerts/summary:
+    get:
+      operationId: alertsSummary
+      tags: [alerts]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertsSummary" }
+  /alerts/{id}/acknowledge:
+    post:
+      operationId: acknowledgeAlert
+      tags: [alerts]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /analytics/kpi:
+    get:
+      operationId: getKpi
+      tags: [analytics]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KpiResponse" }
+  /analytics/delay-trend:
+    get:
+      operationId: getDelayTrend
+      tags: [analytics]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrendSeries" }
+  /analytics/cost-savings:
+    get:
+      operationId: getCostSavings
+      tags: [analytics]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrendSeries" }
+  /analytics/causes:
+    get:
+      operationId: getDelayCauses
+      tags: [analytics]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CausesResponse" }
+  /analytics/corridors:
+    get:
+      operationId: getCorridors
+      tags: [analytics]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorridorList" }
+
+  /simulation/run:
+    post:
+      operationId: runSimulation
+      tags: [simulation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SimulationRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SimulationResult" }
+
+  /simulator/start:
+    post:
+      operationId: startSimulator
+      tags: [simulation]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SimulatorStatus" }
+  /simulator/stop:
+    post:
+      operationId: stopSimulator
+      tags: [simulation]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SimulatorStatus" }
+  /simulator/status:
+    get:
+      operationId: simulatorStatus
+      tags: [simulation]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SimulatorStatus" }
+  /fleet/live:
+    get:
+      operationId: fleetLive
+      tags: [simulation]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FleetSnapshot" }
+
+  /vehicles:
+    get:
+      operationId: listVehicles
+      tags: [vehicles]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VehicleList" }
+    post:
+      operationId: createVehicle
+      tags: [vehicles]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateVehicleRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Vehicle" }
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
+    OkResponse:
+      type: object
+      properties:
+        ok: { type: boolean }
+      required: [ok]
 
+    LoginRequest:
+      type: object
+      properties:
+        email: { type: string }
+        password: { type: string }
+      required: [email, password]
+    RegisterRequest:
+      type: object
+      properties:
+        email: { type: string }
+        password: { type: string }
+        name: { type: string }
+      required: [email, password, name]
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: "#/components/schemas/User" }
+      required: [token, user]
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        role: { type: string }
+      required: [id, email, name, role]
+
+    LatLng:
+      type: object
+      properties:
+        lat: { type: number }
+        lng: { type: number }
+      required: [lat, lng]
+
+    Shipment:
+      type: object
+      properties:
+        id: { type: string }
+        trackingCode: { type: string }
+        origin: { type: string }
+        destination: { type: string }
+        originLat: { type: number }
+        originLng: { type: number }
+        destLat: { type: number }
+        destLng: { type: number }
+        currentLat: { type: number }
+        currentLng: { type: number }
+        status: { type: string }
+        riskScore: { type: number }
+        priority: { type: string }
+        cargoType: { type: string }
+        weightKg: { type: number }
+        vehicleId: { type: string, nullable: true }
+        progress: { type: number }
+        etaIso: { type: string }
+        slaIso: { type: string }
+        createdAt: { type: string }
+      required: [id, trackingCode, origin, destination, originLat, originLng, destLat, destLng, currentLat, currentLng, status, riskScore, priority, cargoType, weightKg, progress, etaIso, slaIso, createdAt]
+
+    ShipmentList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Shipment" }
+        total: { type: integer }
+      required: [items, total]
+
+    CreateShipmentRequest:
+      type: object
+      properties:
+        origin: { type: string }
+        destination: { type: string }
+        originLat: { type: number }
+        originLng: { type: number }
+        destLat: { type: number }
+        destLng: { type: number }
+        priority: { type: string }
+        cargoType: { type: string }
+        weightKg: { type: number }
+        slaHours: { type: number }
+      required: [origin, destination, originLat, originLng, destLat, destLng, priority, cargoType, weightKg, slaHours]
+
+    TelemetryPoint:
+      type: object
+      properties:
+        timestamp: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        speedKph: { type: number }
+        event: { type: string }
+      required: [timestamp, lat, lng, speedKph, event]
+
+    ShipmentDetail:
+      allOf:
+        - $ref: "#/components/schemas/Shipment"
+        - type: object
+          properties:
+            telemetry:
+              type: array
+              items: { $ref: "#/components/schemas/TelemetryPoint" }
+            risk: { $ref: "#/components/schemas/RiskScore" }
+            timeline:
+              type: array
+              items:
+                type: object
+                properties:
+                  timestamp: { type: string }
+                  label: { type: string }
+                  detail: { type: string }
+                required: [timestamp, label, detail]
+          required: [telemetry, risk, timeline]
+
+    ShapValue:
+      type: object
+      properties:
+        name: { type: string }
+        value: { type: number }
+        impact: { type: number }
+      required: [name, value, impact]
+
+    RiskScore:
+      type: object
+      properties:
+        delayProbability: { type: number }
+        expectedDelayMin: { type: number }
+        confidence: { type: number }
+        topFactors:
+          type: array
+          items: { $ref: "#/components/schemas/ShapValue" }
+        baseValue: { type: number }
+      required: [delayProbability, expectedDelayMin, confidence, topFactors, baseValue]
+
+    OptimizeRoutesRequest:
+      type: object
+      properties:
+        shipmentId: { type: string }
+      required: [shipmentId]
+
+    RouteWaypoint:
+      type: object
+      properties:
+        lat: { type: number }
+        lng: { type: number }
+        name: { type: string }
+      required: [lat, lng, name]
+
+    CostBreakdown:
+      type: object
+      properties:
+        fuel: { type: number }
+        driver: { type: number }
+        toll: { type: number }
+        slaPenalty: { type: number }
+        total: { type: number }
+      required: [fuel, driver, toll, slaPenalty, total]
+
+    RouteOption:
+      type: object
+      properties:
+        id: { type: string }
+        label: { type: string }
+        waypoints:
+          type: array
+          items: { $ref: "#/components/schemas/RouteWaypoint" }
+        distanceKm: { type: number }
+        estimatedTimeMin: { type: number }
+        riskScore: { type: number }
+        etaIso: { type: string }
+        cost: { $ref: "#/components/schemas/CostBreakdown" }
+        recommendation: { type: string }
+      required: [id, label, waypoints, distanceKm, estimatedTimeMin, riskScore, etaIso, cost, recommendation]
+
+    OptimizeRoutesResponse:
+      type: object
+      properties:
+        shipmentId: { type: string }
+        routes:
+          type: array
+          items: { $ref: "#/components/schemas/RouteOption" }
+      required: [shipmentId, routes]
+
+    DecideRouteRequest:
+      type: object
+      properties:
+        shipmentId: { type: string }
+        reason: { type: string }
+      required: [shipmentId, reason]
+
+    Alert:
+      type: object
+      properties:
+        id: { type: string }
+        shipmentId: { type: string, nullable: true }
+        trackingCode: { type: string, nullable: true }
+        type: { type: string }
+        severity: { type: string }
+        message: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+      required: [id, type, severity, message, status, createdAt]
+
+    AlertList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Alert" }
+        total: { type: integer }
+      required: [items, total]
+
+    AlertsSummary:
+      type: object
+      properties:
+        critical: { type: integer }
+        high: { type: integer }
+        medium: { type: integer }
+        low: { type: integer }
+        unacknowledged: { type: integer }
+      required: [critical, high, medium, low, unacknowledged]
+
+    KpiResponse:
+      type: object
+      properties:
+        activeShipments: { type: integer }
+        onTimeRate: { type: number }
+        avgRisk: { type: number }
+        costSavedToday: { type: number }
+        criticalAlerts: { type: integer }
+        fleetUtilization: { type: number }
+      required: [activeShipments, onTimeRate, avgRisk, costSavedToday, criticalAlerts, fleetUtilization]
+
+    TrendPoint:
+      type: object
+      properties:
+        date: { type: string }
+        value: { type: number }
+      required: [date, value]
+
+    TrendSeries:
+      type: object
+      properties:
+        points:
+          type: array
+          items: { $ref: "#/components/schemas/TrendPoint" }
+      required: [points]
+
+    CauseSlice:
+      type: object
+      properties:
+        cause: { type: string }
+        count: { type: integer }
+        percentage: { type: number }
+      required: [cause, count, percentage]
+
+    CausesResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CauseSlice" }
+      required: [items]
+
+    Corridor:
+      type: object
+      properties:
+        name: { type: string }
+        avgRisk: { type: number }
+        volume: { type: integer }
+        avgDelayMin: { type: number }
+      required: [name, avgRisk, volume, avgDelayMin]
+
+    CorridorList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Corridor" }
+      required: [items]
+
+    SimulationRequest:
+      type: object
+      properties:
+        rainIntensity: { type: number }
+        trafficLevel: { type: number }
+        stormProbability: { type: number }
+        roadClosureProbability: { type: number }
+        affectedCorridor: { type: string }
+      required: [rainIntensity, trafficLevel, stormProbability, roadClosureProbability, affectedCorridor]
+
+    HeatmapCell:
+      type: object
+      properties:
+        lat: { type: number }
+        lng: { type: number }
+        intensity: { type: number }
+      required: [lat, lng, intensity]
+
+    SimulationResult:
+      type: object
+      properties:
+        delayHeatmap:
+          type: array
+          items: { $ref: "#/components/schemas/HeatmapCell" }
+        costProjection: { type: number }
+        baselineCost: { type: number }
+        reallocationSuggestion: { type: string }
+        affectedShipments: { type: integer }
+        avgDelayMin: { type: number }
+      required: [delayHeatmap, costProjection, baselineCost, reallocationSuggestion, affectedShipments, avgDelayMin]
+
+    SimulatorStatus:
+      type: object
+      properties:
+        running: { type: boolean }
+        truckCount: { type: integer }
+        startedAt: { type: string, nullable: true }
+        disruptionsInjected: { type: integer }
+      required: [running, truckCount, disruptionsInjected]
+
+    LiveTruck:
+      type: object
+      properties:
+        id: { type: string }
+        trackingCode: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        speedKph: { type: number }
+        riskScore: { type: number }
+        status: { type: string }
+        progress: { type: number }
+      required: [id, trackingCode, lat, lng, speedKph, riskScore, status, progress]
+
+    FleetSnapshot:
+      type: object
+      properties:
+        timestamp: { type: string }
+        trucks:
+          type: array
+          items: { $ref: "#/components/schemas/LiveTruck" }
+      required: [timestamp, trucks]
+
+    Vehicle:
+      type: object
+      properties:
+        id: { type: string }
+        plate: { type: string }
+        capacityKg: { type: number }
+        fuelEfficiencyKmpl: { type: number }
+        type: { type: string }
+        active: { type: boolean }
+      required: [id, plate, capacityKg, fuelEfficiencyKmpl, type, active]
+
+    VehicleList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Vehicle" }
+      required: [items]
+
+    CreateVehicleRequest:
+      type: object
+      properties:
+        plate: { type: string }
+        capacityKg: { type: number }
+        fuelEfficiencyKmpl: { type: number }
+        type: { type: string }
+      required: [plate, capacityKg, fuelEfficiencyKmpl, type]

@@ -1,27 +1,36 @@
-# Workspace
+# RouteX — SmartRoute AI
 
-## Overview
-
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Production-ready logistics intelligence cockpit. Live fleet telemetry, predictive
+risk scoring, route reoptimisation, alerts, analytics, and disruption simulation.
 
 ## Stack
+- **Frontend** (`artifacts/routex`): React + Vite + Tailwind v4, wouter, TanStack Query,
+  Recharts, Leaflet (CARTO dark tiles), Framer Motion, shadcn/ui.
+- **Backend** (`artifacts/api-server`): TypeScript Express 5, mounted at `/api`.
+  Drizzle ORM on PostgreSQL. JS-based ML risk scoring (sigmoid + SHAP-style
+  attribution). In-memory pub/sub fleet simulator (3s tick, disruption injector
+  every 60–120s).
+- **Spec-first**: `lib/api-spec` OpenAPI → `lib/api-zod` (zod runtime) and
+  `lib/api-client-react` (orval-generated TanStack Query hooks).
+- **DB**: `lib/db` Drizzle schema — users, vehicles, shipments, alerts,
+  route_decisions, telemetry. Push with `pnpm --filter @workspace/db run push`.
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+## Frontend wiring
+- `src/main.tsx` calls `setBaseUrl("/api")` and `setAuthTokenGetter(...)` so
+  generated hooks transparently hit the proxied API server.
+- Dark mode forced on `document.documentElement`.
+- Auth token stored in `localStorage` under `routex_token`.
+- Pages: Login, Register, Dashboard, Shipments, ShipmentNew (3-step), ShipmentDetail
+  (risk gauge + SHAP bar + map + timeline), Alerts (bulk ack + CSV export),
+  Analytics, Simulation (heatmap + reroute suggestion), Vehicles, Settings.
 
-## Key Commands
+## Demo
+- Email: `demo@routex.ai`
+- Password: `Demo1234!`
+- Database is auto-seeded on first boot (15 shipments, 5 vehicles, 20 alerts).
+- Telemetry simulator auto-starts at boot; pause/resume from Settings.
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
-
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Workflows
+- `artifacts/api-server: API Server` — Express on port 8080.
+- `artifacts/routex: web` — Vite dev server.
+- `artifacts/mockup-sandbox: Component Preview Server` — design sandbox.

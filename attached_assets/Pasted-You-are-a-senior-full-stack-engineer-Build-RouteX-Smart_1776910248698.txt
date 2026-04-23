@@ -1,0 +1,123 @@
+You are a senior full-stack engineer. Build RouteX — SmartRoute AI, a production-grade, deployment-ready logistics intelligence web application. Every feature must be fully functional, not mocked. No placeholder data in production paths.
+
+TECH STACK:
+  Frontend : React 18 + Vite + Tailwind CSS 3
+  Map      : Leaflet.js + OpenStreetMap tiles (free)
+  Charts   : Recharts
+  Backend  : FastAPI (Python 3.11) async
+  AI/ML    : Scikit-learn + XGBoost + SHAP
+  Routing  : NetworkX (Dijkstra/A*)
+  Database : PostgreSQL 15 + Redis 7
+  Auth     : JWT (PyJWT) access + refresh token flow
+  Real-time: WebSockets (FastAPI native)
+  Infra    : Docker + docker-compose
+
+PROJECT STRUCTURE:
+routex/
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── models/ (shipment, alert, route, user, vehicle, telemetry)
+│   │   ├── schemas/
+│   │   ├── routers/ (auth, shipments, routes, alerts, analytics, simulation, websocket)
+│   │   ├── services/ (ai_service, routing_service, alert_service, cost_service, weather_service, traffic_service, simulator)
+│   │   ├── ml/ (train.py, generate_dataset.py, models/*.pkl)
+│   │   └── utils/ (auth.py, redis_client.py)
+│   ├── alembic/
+│   ├── requirements.txt
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── api/ (client.js with JWT interceptor, shipments.js, routes.js, alerts.js, analytics.js)
+│   │   ├── hooks/ (useWebSocket.js, useShipments.js, useAlerts.js)
+│   │   ├── store/ (Zustand: authStore, shipmentStore, alertStore)
+│   │   ├── pages/ (Login, Dashboard, ShipmentDetail, AddShipment, AlertsCenter, Analytics, Simulation, Settings)
+│   │   └── components/ (map/, alerts/, routes/, charts/, shared/)
+│   └── Dockerfile
+├── docker-compose.yml
+└── .env.example
+
+DATABASE MODELS (SQLAlchemy async):
+  users, vehicles, shipments, telemetry, routes, alerts, route_decisions, simulation_runs
+  Full schema with all columns, foreign keys, and indexes as described.
+
+API ENDPOINTS (all fully implemented):
+  POST/GET /auth/register, /auth/login, /auth/refresh, /auth/logout
+  GET/POST /shipments, GET/PUT/DELETE /shipments/{id}
+  POST /shipments/{id}/telemetry, GET /shipments/{id}/history
+  POST /routes/optimize → returns 3 ranked routes with cost breakdown
+  POST /routes/{id}/decide → logs operator decision for ML feedback loop
+  GET/PUT /alerts, GET /alerts/summary
+  GET /analytics/kpi, /analytics/delay-trend, /analytics/cost-savings, /analytics/corridors
+  POST /simulation/run → returns delay_heatmap, cost_projection, reallocation_suggestion
+  POST/GET /simulator/start, /simulator/stop, /simulator/status
+  WS /ws/fleet → streams live telemetry every 3 seconds
+
+AI/ML ENGINE:
+  1. generate_dataset.py: 50,000 row synthetic dataset with realistic delay distributions
+     - P(delay) = sigmoid(0.03*traffic + 0.4*rain + 0.3*storm + corridor_risk + noise)
+  2. train.py: XGBClassifier (F1>=0.85) + RandomForestRegressor + SHAP explainer → save .pkl
+  3. ai_service.py: async score_shipment() → {delay_probability, expected_delay_min, 
+     confidence, top_factors:[{name, value, impact}]}
+
+ROUTING ENGINE:
+  NetworkX DiGraph with multi-objective edge weights:
+    w = 0.4*time + 0.3*fuel_cost + 0.1*toll + 0.15*risk_penalty + 0.05*sla_penalty
+  Returns 3 routes per call: original + 2 alternates (k-shortest-paths)
+  Each route: waypoints[], distance_km, estimated_time_min, estimated_cost_rupees, risk_score, eta_iso
+  Cost = fuel(distance/efficiency*price) + driver(time/60*hourly) + toll + sla_penalty
+
+FLEET SIMULATOR:
+  15 virtual trucks moving along real city route waypoints via asyncio tasks
+  Disruption injector fires every 60-120s: TRAFFIC_JAM|WEATHER|ROAD_CLOSURE|BREAKDOWN
+  Each disruption → re-scores risk → if P>0.7 → creates alert
+  Telemetry published to Redis pub/sub → consumed by WebSocket handler
+
+FRONTEND PAGES:
+  Dashboard: 4 KPI cards + Leaflet map (colored markers green/yellow/red by risk) 
+             + alert panel with RouteComparisonModal (3 routes side-by-side with cost breakdown)
+  ShipmentDetail: timeline + animated risk gauge + SHAP waterfall chart + mini-map + ETA timer
+  AddShipment: 3-step form with geocoding autocomplete + initial AI risk preview
+  AlertsCenter: filterable sortable table + bulk acknowledge + CSV export
+  Analytics: Recharts LineChart (30d delay trend) + BarChart (cost savings) + PieChart (causes)
+  Simulation: parameter sliders → POST /simulation/run → results on mini-map + cost card
+  Settings: profile, vehicles CRUD, alert thresholds, API key management
+
+SECURITY:
+  - bcrypt passwords, JWT on all routes except /auth/*
+  - slowapi rate limiting on auth routes
+  - SQLAlchemy ORM only (no raw queries)
+  - CORS restricted to FRONTEND_URL env var
+  - WS token validation before upgrade
+
+PERFORMANCE:
+  - Redis cache: weather TTL=10min, traffic TTL=5min, route graph TTL=5min
+  - Pagination on all lists (page_size=20)
+  - DB indexes on status, user_id, (shipment_id, timestamp)
+  - Leaflet marker clustering for >50 shipments
+
+DOCKER (docker-compose.yml):
+  Services: postgres:15-alpine, redis:7-alpine, backend, frontend
+  Backend startup: alembic upgrade head → generate_dataset → train model → uvicorn
+  Prod: nginx reverse proxy, gunicorn 4 workers, multi-stage frontend build
+
+SEED DATA (runs on first startup):
+  demo@routex.ai / Demo1234! — 5 vehicles, 15 active shipments, 20 alerts, 30d analytics
+
+.env.example: DATABASE_URL, REDIS_URL, SECRET_KEY, ALGORITHM, 
+  ACCESS_TOKEN_EXPIRE_MINUTES=30, REFRESH_TOKEN_EXPIRE_DAYS=7,
+  OPENWEATHER_API_KEY, TOMTOM_API_KEY, FRONTEND_URL,
+  FUEL_PRICE_PER_LITER=106.0, DRIVER_HOURLY_WAGE=80.0,
+  SLA_PENALTY_RATE_PER_HOUR=500.0, SIMULATOR_TRUCK_COUNT=15
+
+CONSTRAINTS:
+  - NO placeholder returns, NO TODO comments, NO mock data in production code
+  - Every button, form, and chart must connect to a real API call
+  - App must run with: docker-compose up --build
+  - Demo user logs in → sees live map with moving trucks within 30 seconds
+  - RouteComparisonModal must show real cost numbers from cost_service
+  - SHAP waterfall must render real explanations from the trained model
+
+Build the complete application file by file. Start with docker-compose.yml, then backend (models → services → routers → main.py), then frontend (store → api → hooks → components → pages). Include all imports and no truncated files.
