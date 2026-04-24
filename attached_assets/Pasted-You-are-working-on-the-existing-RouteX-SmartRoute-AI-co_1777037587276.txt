@@ -1,0 +1,146 @@
+You are working on the existing RouteX — SmartRoute AI codebase.
+Do NOT rebuild or regenerate anything that already works.
+Apply ONLY the 8 targeted changes below, file by file, with minimal diff.
+Do not touch unrelated files. After each change state: "✓ Change N complete".
+
+---
+CHANGE 1 — Fix map overflow / layout bleed
+
+In frontend/src/components/map/FleetMap.jsx and Dashboard.jsx:
+- Map container: height: calc(100vh - 130px) desktop, height:45vh mobile
+- Add overflow:hidden to map wrapper div
+- In index.css: .leaflet-container { width:100% !important; height:100% !important; }
+- Dashboard map column: flex:1 with min-height:0
+- Call invalidateSize() inside ResizeObserver on map container
+
+---
+CHANGE 2 — Shipment complete + cancel actions
+
+Backend (routers/shipments.py):
+  PATCH /shipments/{id}/complete → status='delivered', actual_eta=now(), stop simulator truck
+  PATCH /shipments/{id}/cancel  → status='cancelled', stop truck, resolve active alerts
+  Both: JWT required, verify ownership
+
+Frontend (ShipmentDetail.jsx + list cards):
+  Show when status is in_transit or pending:
+    [Mark Complete] green → confirm → PATCH → toast "Delivered!" → redirect Dashboard
+    [Cancel Shipment] red outlined → confirm dialog → PATCH → remove from live map
+
+---
+CHANGE 3 — Per-shipment live GPS tracking page
+
+New: frontend/src/pages/TrackShipment.jsx  route: /track/:id
+New: frontend/src/components/map/TrackingMap.jsx
+
+TrackingMap features:
+  - Full-screen Leaflet map for single truck
+  - Subscribe WS /ws/fleet filtered by shipment_id
+  - Truck marker SVG rotated to heading
+  - Two polylines: completed trail (gray thick) + remaining route (blue dashed)
+  - RE-CENTER button top-right: map.flyTo([lat,lng], 15, {animate:true})
+  - Auto-recenter if truck moves >300m from viewport, toggle: Auto-follow switch
+  - Traffic layer: TomTom flow tiles toggle [Show Traffic]/[Hide Traffic]
+  - Info panel (sidebar desktop / bottom sheet mobile): 
+    speed, heading, ETA, traffic_index, weather, risk score, last GPS ping
+
+Backend: GET /shipments/{id}/traffic
+  → {traffic_index, weather_description, weather_icon, last_ping_at, speed_kmh, heading}
+  from Redis cache, refreshed every 30s
+
+Clicking any shipment row or alert → navigate to /track/{id}
+
+---
+CHANGE 4 — Replace JWT auth with Firebase + add Signup/Login/Forgot Password
+
+Frontend:
+  npm install firebase
+  src/firebase.js: initializeApp, export auth, export db(Firestore)
+  authStore.js: onAuthStateChanged, login=signInWithEmailAndPassword,
+    signup=createUserWithEmailAndPassword+updateProfile+Firestore doc,
+    logout=signOut, getToken=user.getIdToken()
+  Axios client: Bearer {await auth.currentUser.getIdToken()} (auto-refreshes)
+
+Login.jsx (full working):
+  Email + password, [Sign In], error display per Firebase error code
+  [Forgot Password?] → sendPasswordResetEmail → toast "Reset email sent"
+  Google sign-in: signInWithPopup(auth, googleProvider)
+  Link to /signup
+
+Signup.jsx (full working):
+  Name, email, password, confirm password
+  Password strength bar (min 8 chars + number)
+  On submit: createUserWithEmailAndPassword → Firestore users/{uid} doc → Dashboard
+
+ProtectedRoute.jsx: loading spinner until onAuthStateChanged resolves
+
+Backend:
+  pip install firebase-admin
+  app/utils/firebase_auth.py: verify_id_token dependency replaces PyJWT on all routers
+  Remove old /auth/* endpoints
+  Keep PostgreSQL for all shipment/alert/route data
+
+---
+CHANGE 5 — Remove / delete vehicle
+
+Backend (routers/vehicles.py):
+  DELETE /vehicles/{id}:
+    If active in_transit shipments exist → 409 with message
+    Else: soft delete (is_active=False), stop simulator task
+    Return {message:"Vehicle removed"}
+
+Frontend (Settings.jsx):
+  Trash icon per vehicle row
+  Confirm dialog before delete
+  409 → error toast with reason
+  Disabled + tooltip if vehicle has active shipments
+
+---
+CHANGE 6 — Map renders correctly on first page load
+
+FleetMap.jsx:
+  Call map.invalidateSize() with 150ms setTimeout on mount via useEffect
+  Set height on MapContainer element itself via className (not only parent)
+  In index.css: .leaflet-container { height:100%; width:100%; }
+  Dashboard wrapper: display:flex; flex-direction:column; min-height:0; flex:1
+  Mobile: MapContainer height = 40vh minimum
+
+---
+CHANGE 7 — Wipe all test/seed data, fresh start
+
+Backend: backend/scripts/reset_data.py
+  TRUNCATE telemetry, route_decisions, simulation_runs, alerts, routes, 
+    shipments, vehicles RESTART IDENTITY CASCADE
+  DELETE FROM users WHERE email != owner email
+  
+docker-compose.yml: add env SEED_ON_START=false → skip seeder if false
+
+Backend: POST /admin/reset (role=admin only) → runs reset logic
+
+Frontend Settings.jsx — Danger Zone section:
+  [Clear All Data] red button → type "DELETE" to confirm → POST /admin/reset
+  
+Empty state UI: centered illustration + "No shipments yet" + [+ Add first shipment]
+
+---
+CHANGE 8 — Full mobile responsiveness
+
+Navbar: bottom tab bar on mobile (Map, Shipments, Alerts, Menu icons)
+Dashboard: 2-col KPI grid on mobile, map 40vh, alerts stacked below
+Modals: full-screen bottom sheet on mobile (translateY animation), centered on desktop
+RouteComparisonModal: vertical stack on mobile
+TrackingMap: info panel = bottom drawer on mobile, full-screen map behind
+
+Tailwind: add xs:375px breakpoint
+index.css:
+  * { -webkit-tap-highlight-color: transparent; }
+  button, a { touch-action: manipulation; }
+  input, select { font-size: 16px; }
+
+Tables: overflow-x:auto wrapper, hide low-priority columns on mobile
+TrackingMap mobile: Re-center button 48x48px, Auto-follow ON by default, 
+  info drawer shows speed + ETA + risk only (collapsed)
+
+---
+After all 8 changes are applied, run: docker-compose up --build
+Verify: login works via Firebase, map loads with correct size, 
+  /track/:id shows live truck movement, mobile layout is correct.
