@@ -13,6 +13,20 @@ export interface OkResponse {
   ok: boolean;
 }
 
+export interface ConflictError {
+  error: string;
+  activeShipments?: number;
+}
+
+export interface TrafficSnapshot {
+  trafficIndex: number;
+  weatherDescription: string;
+  weatherIcon: string;
+  speedKph: number;
+  heading: number;
+  lastPingAt: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;

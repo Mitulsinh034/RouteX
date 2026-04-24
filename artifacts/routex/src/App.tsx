@@ -7,6 +7,7 @@ import LoginPage from "@/pages/Login";
 import RegisterPage from "@/pages/Register";
 import DashboardPage from "@/pages/Dashboard";
 import TrackingPage from "@/pages/Tracking";
+import TrackShipmentPage from "@/pages/TrackShipment";
 import ShipmentsPage from "@/pages/Shipments";
 import ShipmentNewPage from "@/pages/ShipmentNew";
 import ShipmentDetailPage from "@/pages/ShipmentDetail";
@@ -64,6 +65,13 @@ function Router() {
         {(params) => (
           <Protected>
             <ShipmentDetailPage id={params.id} />
+          </Protected>
+        )}
+      </Route>
+      <Route path="/track/:id">
+        {(params) => (
+          <Protected>
+            <TrackShipmentPage id={params.id} />
           </Protected>
         )}
       </Route>

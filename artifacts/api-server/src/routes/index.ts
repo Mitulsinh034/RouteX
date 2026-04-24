@@ -7,6 +7,7 @@ import alertsRouter from "./alerts";
 import analyticsRouter from "./analytics";
 import simulationRouter from "./simulation";
 import vehiclesRouter from "./vehicles";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(alertsRouter);
 router.use(analyticsRouter);
 router.use(simulationRouter);
 router.use(vehiclesRouter);
+router.use(adminRouter);
 
 export default router;

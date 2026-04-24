@@ -15,6 +15,7 @@ tags:
   - name: analytics
   - name: simulation
   - name: vehicles
+  - name: admin
 paths:
   /healthz:
     get:
@@ -139,6 +140,52 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /shipments/{id}/complete:
+    patch:
+      operationId: completeShipment
+      tags: [shipments]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shipment" }
+  /shipments/{id}/cancel:
+    patch:
+      operationId: cancelShipment
+      tags: [shipments]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shipment" }
+  /shipments/{id}/traffic:
+    get:
+      operationId: getShipmentTraffic
+      tags: [shipments]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrafficSnapshot" }
 
   /shipments/{id}/score:
     get:
@@ -364,6 +411,42 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Vehicle" }
+  /vehicles/{id}:
+    delete:
+      operationId: deleteVehicle
+      tags: [vehicles]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+        "409":
+          description: Vehicle has active shipments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConflictError" }
+
+  /admin/reset:
+    post:
+      operationId: adminReset
+      tags: [admin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+        "403":
+          description: Admin only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConflictError" }
 
 components:
   schemas:
@@ -377,6 +460,22 @@ components:
       properties:
         ok: { type: boolean }
       required: [ok]
+    ConflictError:
+      type: object
+      properties:
+        error: { type: string }
+        activeShipments: { type: integer }
+      required: [error]
+    TrafficSnapshot:
+      type: object
+      properties:
+        trafficIndex: { type: number }
+        weatherDescription: { type: string }
+        weatherIcon: { type: string }
+        speedKph: { type: number }
+        heading: { type: number }
+        lastPingAt: { type: string }
+      required: [trafficIndex, weatherDescription, weatherIcon, speedKph, heading, lastPingAt]
 
     LoginRequest:
       type: object

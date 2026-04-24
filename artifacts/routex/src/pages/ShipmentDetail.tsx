@@ -1,11 +1,33 @@
 import { useState } from "react";
-import { useGetShipment, getGetShipmentQueryKey } from "@workspace/api-client-react";
+import { Link, useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useGetShipment,
+  getGetShipmentQueryKey,
+  useCompleteShipment,
+  useCancelShipment,
+  getListShipmentsQueryKey,
+  getFleetLiveQueryKey,
+  getGetKpiQueryKey,
+} from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RiskGauge } from "@/components/RiskGauge";
 import { RouteComparisonModal } from "@/components/RouteComparisonModal";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
+import { useToast } from "@/hooks/use-toast";
+import { CheckCircle2, XCircle, MapPin } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   BarChart,
   Bar,
@@ -26,10 +48,40 @@ function dot(color: string): L.DivIcon {
 }
 
 export default function ShipmentDetailPage({ id }: { id: string }) {
+  const [, setLocation] = useLocation();
+  const qc = useQueryClient();
+  const { toast } = useToast();
   const { data, isLoading } = useGetShipment(id, {
     query: { enabled: !!id, queryKey: getGetShipmentQueryKey(id), refetchInterval: 5000 },
   });
   const [showRoutes, setShowRoutes] = useState(false);
+  const [confirm, setConfirm] = useState<null | "complete" | "cancel">(null);
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: getGetShipmentQueryKey(id) });
+    qc.invalidateQueries({ queryKey: getListShipmentsQueryKey() });
+    qc.invalidateQueries({ queryKey: getFleetLiveQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetKpiQueryKey() });
+  };
+
+  const completeMut = useCompleteShipment({
+    mutation: {
+      onSuccess: () => {
+        toast({ title: "Shipment completed", description: "Marked as delivered." });
+        invalidate();
+      },
+      onError: (e: unknown) => toast({ title: "Could not complete", description: String((e as Error)?.message ?? e), variant: "destructive" }),
+    },
+  });
+  const cancelMut = useCancelShipment({
+    mutation: {
+      onSuccess: () => {
+        toast({ title: "Shipment cancelled", description: "Open alerts were acknowledged." });
+        invalidate();
+      },
+      onError: (e: unknown) => toast({ title: "Could not cancel", description: String((e as Error)?.message ?? e), variant: "destructive" }),
+    },
+  });
 
   if (isLoading || !data) {
     return <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">Loading shipment…</div>;
@@ -39,20 +91,45 @@ export default function ShipmentDetailPage({ id }: { id: string }) {
   const slaMinLeft = Math.round((slaTime - Date.now()) / 60000);
   const etaMinLeft = Math.round((etaTime - Date.now()) / 60000);
   const factors = data.risk.topFactors;
+  const isClosed = data.status === "delivered" || data.status === "cancelled";
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Tracking</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Tracking · {data.status}</p>
           <h1 className="font-mono text-2xl font-semibold">{data.trackingCode}</h1>
           <p className="text-sm text-muted-foreground">
             {data.origin} → {data.destination} · {data.cargoType} · {data.weightKg.toFixed(0)} kg
           </p>
         </div>
-        <Button onClick={() => setShowRoutes(true)} data-testid="button-optimize">
-          Optimize route
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" data-testid="button-live-track">
+            <Link href={`/track/${data.id}`}>
+              <MapPin className="mr-1.5 h-4 w-4" /> Live track
+            </Link>
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setConfirm("complete")}
+            disabled={isClosed || completeMut.isPending}
+            data-testid="button-complete-shipment"
+          >
+            <CheckCircle2 className="mr-1.5 h-4 w-4" /> Complete
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setConfirm("cancel")}
+            disabled={isClosed || cancelMut.isPending}
+            className="text-destructive hover:text-destructive"
+            data-testid="button-cancel-shipment"
+          >
+            <XCircle className="mr-1.5 h-4 w-4" /> Cancel
+          </Button>
+          <Button onClick={() => setShowRoutes(true)} disabled={isClosed} data-testid="button-optimize">
+            Optimize route
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -73,13 +150,13 @@ export default function ShipmentDetailPage({ id }: { id: string }) {
             <p className="text-sm font-medium">Origin · current · destination</p>
           </div>
           <div className="h-[320px]">
-            <MapContainer center={[(data.originLat + data.destLat) / 2, (data.originLng + data.destLng) / 2]} zoom={5} style={{ height: "100%", width: "100%", background: "#0b1220" }} scrollWheelZoom={false}>
-              <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution="&copy; OSM &copy; CARTO" />
-              <Marker position={[data.originLat, data.originLng]} icon={dot("#34d399")} />
-              <Marker position={[data.destLat, data.destLng]} icon={dot("#60a5fa")} />
-              <Marker position={[data.currentLat, data.currentLng]} icon={dot(data.riskScore > 0.6 ? "#f87171" : "#fbbf24")} />
-              <Polyline positions={[[data.originLat, data.originLng], [data.currentLat, data.currentLng]]} pathOptions={{ color: "#34d399", weight: 3 }} />
-              <Polyline positions={[[data.currentLat, data.currentLng], [data.destLat, data.destLng]]} pathOptions={{ color: "#475569", weight: 2, dashArray: "4 6" }} />
+            <MapContainer center={[(data.originLat + data.destLat) / 2, (data.originLng + data.destLng) / 2]} zoom={5} style={{ height: "100%", width: "100%", background: "#f1f5f9" }} scrollWheelZoom={false}>
+              <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" attribution="&copy; OSM &copy; CARTO" />
+              <Marker position={[data.originLat, data.originLng]} icon={dot("#10b981")} />
+              <Marker position={[data.destLat, data.destLng]} icon={dot("#0284c7")} />
+              <Marker position={[data.currentLat, data.currentLng]} icon={dot(data.riskScore > 0.6 ? "#ef4444" : "#f59e0b")} />
+              <Polyline positions={[[data.originLat, data.originLng], [data.currentLat, data.currentLng]]} pathOptions={{ color: "#10b981", weight: 3 }} />
+              <Polyline positions={[[data.currentLat, data.currentLng], [data.destLat, data.destLng]]} pathOptions={{ color: "#94a3b8", weight: 2, dashArray: "4 6" }} />
             </MapContainer>
           </div>
         </Card>
@@ -124,6 +201,35 @@ export default function ShipmentDetailPage({ id }: { id: string }) {
       </div>
 
       <RouteComparisonModal shipmentId={data.id} open={showRoutes} onClose={() => setShowRoutes(false)} />
+
+      <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirm === "complete" ? "Complete this shipment?" : "Cancel this shipment?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm === "complete"
+                ? "Marks the shipment as delivered and stops live tracking. This cannot be undone."
+                : "Cancels the shipment and acknowledges all open alerts. This cannot be undone."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-confirm-no">Keep open</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="button-confirm-yes"
+              onClick={() => {
+                if (confirm === "complete") completeMut.mutate({ id });
+                if (confirm === "cancel") cancelMut.mutate({ id });
+                setConfirm(null);
+                setLocation("/shipments");
+              }}
+            >
+              {confirm === "complete" ? "Complete" : "Cancel shipment"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

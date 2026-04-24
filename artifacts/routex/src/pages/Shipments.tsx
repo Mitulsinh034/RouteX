@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { useListShipments, getListShipmentsQueryKey } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, MapPin } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -62,12 +62,13 @@ export default function ShipmentsPage() {
                 <th className="px-4 py-3 text-right font-normal">Risk</th>
                 <th className="px-4 py-3 text-left font-normal">Status</th>
                 <th className="px-4 py-3 text-left font-normal">ETA</th>
+                <th className="px-4 py-3 text-right font-normal"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-muted-foreground">
+                  <td colSpan={8} className="px-4 py-12 text-center text-sm text-muted-foreground">
                     Loading shipments…
                   </td>
                 </tr>
@@ -95,11 +96,22 @@ export default function ShipmentsPage() {
                   <td className="px-4 py-3 text-xs text-muted-foreground">
                     {new Date(s.etaIso).toLocaleString()}
                   </td>
+                  <td className="px-4 py-3 text-right">
+                    {(s.status === "in_transit" || s.status === "delayed") && (
+                      <Link
+                        href={`/track/${s.id}`}
+                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                        data-testid={`link-track-${s.trackingCode}`}
+                      >
+                        <MapPin className="h-3 w-3" /> Track
+                      </Link>
+                    )}
+                  </td>
                 </tr>
               ))}
               {data && data.items.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-muted-foreground">
+                  <td colSpan={8} className="px-4 py-12 text-center text-sm text-muted-foreground">
                     No shipments match this filter.
                   </td>
                 </tr>

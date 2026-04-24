@@ -160,6 +160,78 @@ router.delete("/shipments/:id", async (req, res): Promise<void> => {
   res.json({ ok: true });
 });
 
+router.patch("/shipments/:id/complete", async (req, res): Promise<void> => {
+  const id = Array.isArray(req.params.id) ? req.params.id[0]! : req.params.id;
+  const [s] = await db.select().from(shipmentsTable).where(eq(shipmentsTable.id, id));
+  if (!s) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  const [updated] = await db
+    .update(shipmentsTable)
+    .set({ status: "delivered", progress: 1, etaIso: new Date() })
+    .where(eq(shipmentsTable.id, id))
+    .returning();
+  await reloadTrucks();
+  res.json(serializeShipment(updated!));
+});
+
+router.patch("/shipments/:id/cancel", async (req, res): Promise<void> => {
+  const id = Array.isArray(req.params.id) ? req.params.id[0]! : req.params.id;
+  const [s] = await db.select().from(shipmentsTable).where(eq(shipmentsTable.id, id));
+  if (!s) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  const [updated] = await db
+    .update(shipmentsTable)
+    .set({ status: "cancelled" })
+    .where(eq(shipmentsTable.id, id))
+    .returning();
+  await db
+    .update(alertsTable)
+    .set({ status: "acknowledged" })
+    .where(and(eq(alertsTable.shipmentId, id), eq(alertsTable.status, "open")));
+  await reloadTrucks();
+  res.json(serializeShipment(updated!));
+});
+
+router.get("/shipments/:id/traffic", async (req, res): Promise<void> => {
+  const id = Array.isArray(req.params.id) ? req.params.id[0]! : req.params.id;
+  const [s] = await db.select().from(shipmentsTable).where(eq(shipmentsTable.id, id));
+  if (!s) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  const [latest] = await db
+    .select()
+    .from(telemetryTable)
+    .where(eq(telemetryTable.shipmentId, id))
+    .orderBy(desc(telemetryTable.timestamp))
+    .limit(1);
+  const dx = s.destLng - s.currentLng;
+  const dy = s.destLat - s.currentLat;
+  const heading = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360;
+  const seed = Math.abs(s.id.charCodeAt(0) + s.id.charCodeAt(s.id.length - 1));
+  const trafficIndex = Math.min(1, 0.2 + (seed % 70) / 100 + s.riskScore * 0.3);
+  const weatherList = [
+    { d: "Clear sky", i: "sun" },
+    { d: "Partly cloudy", i: "cloud-sun" },
+    { d: "Light rain", i: "cloud-rain" },
+    { d: "Heavy rain", i: "cloud-pour" },
+    { d: "Storm warning", i: "cloud-lightning" },
+  ];
+  const w = weatherList[Math.min(weatherList.length - 1, Math.floor(s.riskScore * weatherList.length))]!;
+  res.json({
+    trafficIndex,
+    weatherDescription: w.d,
+    weatherIcon: w.i,
+    speedKph: latest?.speedKph ?? 45,
+    heading,
+    lastPingAt: (latest?.timestamp ?? new Date()).toISOString(),
+  });
+});
+
 router.get("/shipments/:id/score", async (req, res): Promise<void> => {
   const id = Array.isArray(req.params.id) ? req.params.id[0]! : req.params.id;
   const [s] = await db.select().from(shipmentsTable).where(eq(shipmentsTable.id, id));

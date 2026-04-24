@@ -4,6 +4,7 @@ import {
   useListVehicles,
   getListVehiclesQueryKey,
   useCreateVehicle,
+  useDeleteVehicle,
 } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,14 +17,49 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Truck } from "lucide-react";
+import { Truck, Trash2 } from "lucide-react";
 
 export default function VehiclesPage() {
   const { data } = useListVehicles({ query: { queryKey: getListVehiclesQueryKey() } });
   const create = useCreateVehicle();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; plate: string } | null>(null);
+
+  const del = useDeleteVehicle({
+    mutation: {
+      onSuccess: () => {
+        toast({ title: "Vehicle removed" });
+        queryClient.invalidateQueries({ queryKey: getListVehiclesQueryKey() });
+        setPendingDelete(null);
+      },
+      onError: async (e: unknown) => {
+        const err = e as { response?: Response; message?: string };
+        let msg = err.message ?? "Could not delete vehicle";
+        try {
+          if (err.response) {
+            const body = await err.response.clone().json();
+            if (body?.error) msg = body.error;
+          }
+        } catch {
+          // noop
+        }
+        toast({ title: "Cannot remove vehicle", description: msg, variant: "destructive" });
+        setPendingDelete(null);
+      },
+    },
+  });
 
   const [plate, setPlate] = useState("");
   const [capacity, setCapacity] = useState(5000);
@@ -62,6 +98,7 @@ export default function VehiclesPage() {
                   <th className="px-3 py-3 text-right font-normal">Capacity</th>
                   <th className="px-3 py-3 text-right font-normal">Efficiency</th>
                   <th className="px-3 py-3 text-left font-normal">Status</th>
+                  <th className="px-3 py-3 text-right font-normal">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -72,10 +109,22 @@ export default function VehiclesPage() {
                     <td className="px-3 py-3 text-right tabular-nums">{v.capacityKg.toFixed(0)} kg</td>
                     <td className="px-3 py-3 text-right tabular-nums">{v.fuelEfficiencyKmpl.toFixed(1)} kmpl</td>
                     <td className="px-3 py-3">
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${v.active ? "bg-emerald-500/15 text-emerald-400" : "bg-muted text-muted-foreground"}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${v.active ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground"}`}>
                         <span className="h-1.5 w-1.5 rounded-full bg-current" />
                         {v.active ? "Active" : "Idle"}
                       </span>
+                    </td>
+                    <td className="px-3 py-3 text-right">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        onClick={() => setPendingDelete({ id: v.id, plate: v.plate })}
+                        data-testid={`button-delete-vehicle-${v.plate}`}
+                        aria-label={`Delete vehicle ${v.plate}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -117,6 +166,28 @@ export default function VehiclesPage() {
           </form>
         </Card>
       </div>
+
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(o) => !o && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove vehicle {pendingDelete?.plate}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently deletes the vehicle from your fleet. Vehicles with active shipments cannot be removed —
+              complete or cancel those shipments first.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete-vehicle">Keep</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="button-confirm-delete-vehicle"
+              onClick={() => pendingDelete && del.mutate({ id: pendingDelete.id })}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -196,6 +196,73 @@ export const DeleteShipmentResponse = zod.object({
   ok: zod.boolean(),
 });
 
+export const CompleteShipmentParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const CompleteShipmentResponse = zod.object({
+  id: zod.string(),
+  trackingCode: zod.string(),
+  origin: zod.string(),
+  destination: zod.string(),
+  originLat: zod.number(),
+  originLng: zod.number(),
+  destLat: zod.number(),
+  destLng: zod.number(),
+  currentLat: zod.number(),
+  currentLng: zod.number(),
+  status: zod.string(),
+  riskScore: zod.number(),
+  priority: zod.string(),
+  cargoType: zod.string(),
+  weightKg: zod.number(),
+  vehicleId: zod.string().nullish(),
+  progress: zod.number(),
+  etaIso: zod.string(),
+  slaIso: zod.string(),
+  createdAt: zod.string(),
+});
+
+export const CancelShipmentParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const CancelShipmentResponse = zod.object({
+  id: zod.string(),
+  trackingCode: zod.string(),
+  origin: zod.string(),
+  destination: zod.string(),
+  originLat: zod.number(),
+  originLng: zod.number(),
+  destLat: zod.number(),
+  destLng: zod.number(),
+  currentLat: zod.number(),
+  currentLng: zod.number(),
+  status: zod.string(),
+  riskScore: zod.number(),
+  priority: zod.string(),
+  cargoType: zod.string(),
+  weightKg: zod.number(),
+  vehicleId: zod.string().nullish(),
+  progress: zod.number(),
+  etaIso: zod.string(),
+  slaIso: zod.string(),
+  createdAt: zod.string(),
+});
+
+export const GetShipmentTrafficParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetShipmentTrafficResponse = zod.object({
+  trafficIndex: zod.number(),
+  weatherDescription: zod.string(),
+  weatherIcon: zod.string(),
+  speedKph: zod.number(),
+  heading: zod.number(),
+  lastPingAt: zod.string(),
+});
+
 export const ScoreShipmentParams = zod.object({
   id: zod.coerce.string(),
 });
@@ -431,4 +498,16 @@ export const CreateVehicleResponse = zod.object({
   fuelEfficiencyKmpl: zod.number(),
   type: zod.string(),
   active: zod.boolean(),
+});
+
+export const DeleteVehicleParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteVehicleResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+export const AdminResetResponse = zod.object({
+  ok: zod.boolean(),
 });

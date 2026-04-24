@@ -21,6 +21,7 @@ import type {
   AlertsSummary,
   AuthResponse,
   CausesResponse,
+  ConflictError,
   CorridorList,
   CreateShipmentRequest,
   CreateVehicleRequest,
@@ -42,6 +43,7 @@ import type {
   SimulationRequest,
   SimulationResult,
   SimulatorStatus,
+  TrafficSnapshot,
   TrendSeries,
   User,
   Vehicle,
@@ -745,6 +747,242 @@ export const useDeleteShipment = <
 > => {
   return useMutation(getDeleteShipmentMutationOptions(options));
 };
+
+export const getCompleteShipmentUrl = (id: string) => {
+  return `/api/shipments/${id}/complete`;
+};
+
+export const completeShipment = async (
+  id: string,
+  options?: RequestInit,
+): Promise<Shipment> => {
+  return customFetch<Shipment>(getCompleteShipmentUrl(id), {
+    ...options,
+    method: "PATCH",
+  });
+};
+
+export const getCompleteShipmentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof completeShipment>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof completeShipment>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["completeShipment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof completeShipment>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return completeShipment(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CompleteShipmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof completeShipment>>
+>;
+
+export type CompleteShipmentMutationError = ErrorType<unknown>;
+
+export const useCompleteShipment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof completeShipment>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof completeShipment>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getCompleteShipmentMutationOptions(options));
+};
+
+export const getCancelShipmentUrl = (id: string) => {
+  return `/api/shipments/${id}/cancel`;
+};
+
+export const cancelShipment = async (
+  id: string,
+  options?: RequestInit,
+): Promise<Shipment> => {
+  return customFetch<Shipment>(getCancelShipmentUrl(id), {
+    ...options,
+    method: "PATCH",
+  });
+};
+
+export const getCancelShipmentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelShipment>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cancelShipment>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["cancelShipment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cancelShipment>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return cancelShipment(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CancelShipmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cancelShipment>>
+>;
+
+export type CancelShipmentMutationError = ErrorType<unknown>;
+
+export const useCancelShipment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelShipment>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof cancelShipment>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getCancelShipmentMutationOptions(options));
+};
+
+export const getGetShipmentTrafficUrl = (id: string) => {
+  return `/api/shipments/${id}/traffic`;
+};
+
+export const getShipmentTraffic = async (
+  id: string,
+  options?: RequestInit,
+): Promise<TrafficSnapshot> => {
+  return customFetch<TrafficSnapshot>(getGetShipmentTrafficUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetShipmentTrafficQueryKey = (id: string) => {
+  return [`/api/shipments/${id}/traffic`] as const;
+};
+
+export const getGetShipmentTrafficQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShipmentTraffic>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getShipmentTraffic>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetShipmentTrafficQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getShipmentTraffic>>
+  > = ({ signal }) => getShipmentTraffic(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getShipmentTraffic>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetShipmentTrafficQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShipmentTraffic>>
+>;
+export type GetShipmentTrafficQueryError = ErrorType<unknown>;
+
+export function useGetShipmentTraffic<
+  TData = Awaited<ReturnType<typeof getShipmentTraffic>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getShipmentTraffic>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetShipmentTrafficQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 export const getScoreShipmentUrl = (id: string) => {
   return `/api/shipments/${id}/score`;
@@ -2052,4 +2290,157 @@ export const useCreateVehicle = <
   TContext
 > => {
   return useMutation(getCreateVehicleMutationOptions(options));
+};
+
+export const getDeleteVehicleUrl = (id: string) => {
+  return `/api/vehicles/${id}`;
+};
+
+export const deleteVehicle = async (
+  id: string,
+  options?: RequestInit,
+): Promise<OkResponse> => {
+  return customFetch<OkResponse>(getDeleteVehicleUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteVehicleMutationOptions = <
+  TError = ErrorType<ConflictError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteVehicle>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteVehicle>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteVehicle"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteVehicle>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteVehicle(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteVehicleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteVehicle>>
+>;
+
+export type DeleteVehicleMutationError = ErrorType<ConflictError>;
+
+export const useDeleteVehicle = <
+  TError = ErrorType<ConflictError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteVehicle>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteVehicle>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteVehicleMutationOptions(options));
+};
+
+export const getAdminResetUrl = () => {
+  return `/api/admin/reset`;
+};
+
+export const adminReset = async (
+  options?: RequestInit,
+): Promise<OkResponse> => {
+  return customFetch<OkResponse>(getAdminResetUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdminResetMutationOptions = <
+  TError = ErrorType<ConflictError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminReset>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminReset>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["adminReset"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminReset>>,
+    void
+  > = () => {
+    return adminReset(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminResetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminReset>>
+>;
+
+export type AdminResetMutationError = ErrorType<ConflictError>;
+
+export const useAdminReset = <
+  TError = ErrorType<ConflictError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminReset>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminReset>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getAdminResetMutationOptions(options));
 };
