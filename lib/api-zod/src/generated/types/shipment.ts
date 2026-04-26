@@ -24,6 +24,7 @@ export interface Shipment {
   weightKg: number;
   vehicleId?: string | null;
   progress: number;
+  waypoints: number[][];
   etaIso: string;
   slaIso: string;
   createdAt: string;

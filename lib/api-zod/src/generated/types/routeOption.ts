@@ -12,6 +12,7 @@ export interface RouteOption {
   id: string;
   label: string;
   waypoints: RouteWaypoint[];
+  polyline: number[][];
   distanceKm: number;
   estimatedTimeMin: number;
   riskScore: number;

@@ -51,7 +51,7 @@ export function FleetMap({
 }) {
   const [center] = useState<[number, number]>([21.5, 78.5]);
   return (
-    <div className="relative h-[45vh] min-h-[280px] overflow-hidden rounded-lg border border-border md:h-[460px]">
+    <div className="relative h-full min-h-[320px] w-full overflow-hidden rounded-lg border border-border">
       <MapContainer
         center={center}
         zoom={5}

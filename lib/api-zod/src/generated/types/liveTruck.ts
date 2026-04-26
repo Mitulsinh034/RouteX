@@ -5,14 +5,19 @@
  * RouteX SmartRoute AI - Logistics intelligence API
  * OpenAPI spec version: 0.1.0
  */
+import type { LiveTruckDisruption } from "./liveTruckDisruption";
 
 export interface LiveTruck {
   id: string;
   trackingCode: string;
   lat: number;
   lng: number;
+  heading: number;
   speedKph: number;
   riskScore: number;
   status: string;
   progress: number;
+  waypointIndex: number;
+  totalWaypoints: number;
+  disruption?: LiveTruckDisruption;
 }

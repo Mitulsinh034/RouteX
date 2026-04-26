@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
+import { splitPolylineAtPoint, toLatLngArray } from "@/lib/route";
 import {
   useGetShipment,
   getGetShipmentQueryKey,
@@ -157,14 +158,30 @@ export default function TrackShipmentPage({ id }: { id: string }) {
             onUserMove={() => setAutoFollow(false)}
           />
 
-          <Polyline
-            positions={[[data.originLat, data.originLng], [data.currentLat, data.currentLng]]}
-            pathOptions={{ color: "#94a3b8", weight: 5, opacity: 0.85 }}
-          />
-          <Polyline
-            positions={[[data.currentLat, data.currentLng], [data.destLat, data.destLng]]}
-            pathOptions={{ color: "#0284c7", weight: 4, dashArray: "8 6", opacity: 0.85 }}
-          />
+          {(() => {
+            const wps = toLatLngArray(data.waypoints);
+            if (wps.length >= 2) {
+              const { completed, remaining } = splitPolylineAtPoint(data.waypoints, data.currentLat, data.currentLng);
+              return (
+                <>
+                  <Polyline positions={completed} pathOptions={{ color: "#94a3b8", weight: 5, opacity: 0.85 }} />
+                  <Polyline positions={remaining} pathOptions={{ color: "#0284c7", weight: 4, dashArray: "8 6", opacity: 0.85 }} />
+                </>
+              );
+            }
+            return (
+              <>
+                <Polyline
+                  positions={[[data.originLat, data.originLng], [data.currentLat, data.currentLng]]}
+                  pathOptions={{ color: "#94a3b8", weight: 5, opacity: 0.85 }}
+                />
+                <Polyline
+                  positions={[[data.currentLat, data.currentLng], [data.destLat, data.destLng]]}
+                  pathOptions={{ color: "#0284c7", weight: 4, dashArray: "8 6", opacity: 0.85 }}
+                />
+              </>
+            );
+          })()}
 
           <Marker position={[data.originLat, data.originLng]} icon={pinIcon("#10b981", `Origin · ${data.origin}`)} />
           <Marker position={[data.destLat, data.destLng]} icon={pinIcon("#0284c7", `Destination · ${data.destination}`)} />

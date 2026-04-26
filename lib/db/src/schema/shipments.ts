@@ -1,4 +1,4 @@
-import { doublePrecision, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { doublePrecision, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const shipmentsTable = pgTable(
   "shipments",
@@ -20,6 +20,7 @@ export const shipmentsTable = pgTable(
     weightKg: doublePrecision("weight_kg").notNull(),
     progress: doublePrecision("progress").notNull().default(0),
     vehicleId: uuid("vehicle_id"),
+    waypoints: jsonb("waypoints").$type<number[][]>().notNull().default([]),
     etaIso: timestamp("eta_iso", { withTimezone: true }).notNull(),
     slaIso: timestamp("sla_iso", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

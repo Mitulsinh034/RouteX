@@ -1,0 +1,180 @@
+You are working on the existing RouteX — SmartRoute AI codebase.
+Apply ONLY the 3 targeted fixes below. Do NOT touch anything else.
+After each fix state: "✓ Fix [letter] complete".
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX A — Routes must follow land roads, NOT straight lines over sea
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ROOT CAUSE: Straight-line polylines between origin/destination cut 
+through bodies of water (e.g. Kolkata→Chennai goes through Bay of Bengal).
+
+SOLUTION — Use OSRM public API to get road-snapped waypoints:
+
+backend/app/services/routing_service.py — add function:
+
+async def get_road_waypoints(origin_lat, origin_lng, dest_lat, dest_lng):
+    url = (
+        f"https://router.project-osrm.org/route/v1/driving/"
+        f"{origin_lng},{origin_lat};{dest_lng},{dest_lat}"
+        f"?overview=full&geometries=geojson&steps=false"
+    )
+    # Check Redis cache first
+    cache_key = f"route_wp:{origin_lat:.4f},{origin_lng:.4f},{dest_lat:.4f},{dest_lng:.4f}"
+    cached = await redis.get(cache_key)
+    if cached:
+        return json.loads(cached)
+    
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(url)
+        data = resp.json()
+    
+    if data.get("code") != "Ok" or not data.get("routes"):
+        return [[origin_lat, origin_lng], [dest_lat, dest_lng]]  # fallback only
+    
+    coords = data["routes"][0]["geometry"]["coordinates"]
+    waypoints = [[c[1], c[0]] for c in coords]  # flip lng,lat → lat,lng
+    await redis.setex(cache_key, 3600, json.dumps(waypoints))
+    return waypoints
+
+- Call get_road_waypoints() on shipment creation and route optimization
+- Store full waypoints in routes.waypoints JSONB column
+- For Route B: add midpoint city waypoint to force alternate corridor
+- For Route C: call OSRM with &exclude=motorway
+
+Frontend — FleetMap.jsx, TrackingMap.jsx, RouteComparisonModal.jsx:
+- REMOVE every straight-line L.polyline([[orig],[dest]])
+- REPLACE with L.polyline(shipment.route.waypoints) — full road geometry
+- Simulator truck position must walk through waypoints array, not interpolate straight line
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX B — Map fills full dashboard height, no blank space below
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ROOT CAUSE: Map has fixed/implicit height that doesn't grow to fill flex parent.
+White blank area visible below map in screenshot.
+
+1. src/index.css:
+   html, body, #root {
+     height: 100%;
+     margin: 0;
+     overflow: hidden;
+   }
+   .leaflet-container {
+     width: 100% !important;
+     height: 100% !important;
+   }
+
+2. Dashboard.jsx — replace outer layout:
+   <div style={{display:'flex',flexDirection:'column',height:'100vh',overflow:'hidden'}}>
+     <Navbar />
+     <div style={{display:'flex',flex:1,minHeight:0,overflow:'hidden'}}>
+       <div style={{flex:'1 1 0',minWidth:0,minHeight:0,position:'relative'}}>
+         <FleetMap />
+       </div>
+       <div style={{width:'320px',flexShrink:0,overflowY:'auto',borderLeft:'0.5px solid #e5e7eb'}}>
+         <AlertPanel />
+       </div>
+     </div>
+   </div>
+
+3. FleetMap.jsx MapContainer:
+   <MapContainer style={{height:'100%',width:'100%'}} ...>
+
+4. FleetMap.jsx — add invalidateSize child component:
+   function MapResizer() {
+     const map = useMap()
+     useEffect(() => {
+       const t = setTimeout(() => map.invalidateSize(), 200)
+       return () => clearTimeout(t)
+     }, [map])
+     return null
+   }
+   // Add <MapResizer /> inside <MapContainer>
+
+5. Mobile (<768px): stack vertically — map height:45vh, alerts height:55vh overflowY:scroll
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FIX C — Realistic truck simulation on actual roads
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Overhaul backend/app/services/simulator.py and frontend map components.
+
+BACKEND — Road-snapped movement:
+
+Each truck on spawn:
+  truck.waypoints = await get_road_waypoints(origin, destination)  # from Fix A
+  truck.waypoint_index = 0
+  truck.progress = 0.0
+  truck.current_speed = random.uniform(50, 70)  # kmh
+
+Per tick (every 3 seconds):
+  p1 = truck.waypoints[truck.waypoint_index]
+  p2 = truck.waypoints[truck.waypoint_index + 1]
+  seg_km = haversine(p1, p2)
+  dist_per_tick = truck.current_speed * (3/3600)
+  truck.progress += dist_per_tick / max(seg_km, 0.001)
+  
+  if truck.progress >= 1.0:
+      truck.waypoint_index += 1
+      truck.progress = 0.0
+      if truck.waypoint_index >= len(truck.waypoints) - 1:
+          truck.status = 'delivered'; return
+  
+  f = truck.progress
+  truck.lat = p1[0] + (p2[0] - p1[0]) * f
+  truck.lng = p1[1] + (p2[1] - p1[1]) * f
+  import math
+  truck.heading = math.degrees(math.atan2(p2[1]-p1[1], p2[0]-p1[0]))
+
+Speed variation:
+  hour = datetime.now().hour
+  if hour in [8,9,17,18,19]: truck.current_speed *= 0.6  # peak hour
+  truck.current_speed += random.gauss(0, 3)  # natural jitter
+  truck.current_speed = max(5, min(90, truck.current_speed))
+
+Publish per tick: {shipment_id, lat, lng, speed_kmh, heading,
+  waypoint_index, total_waypoints, percent_complete, eta_minutes}
+
+DisruptionInjector — realistic events every 90-150s:
+  TRAFFIC_JAM: speed→8 kmh for 3-8 min, publish {type:'traffic',severity:'high'}
+  WEATHER_RAIN: speed*=0.75 for 10-20 min, publish {type:'weather',condition:'rain'}
+  ROAD_CLOSURE: skip 5 waypoints ahead (simulate detour), publish {type:'closure',rerouting:true}
+  REST_STOP: speed=0 for 2-5 min, publish {type:'rest'}
+
+FRONTEND — Smooth visual movement:
+
+Truck marker: custom SVG rotated to heading:
+  const truckIcon = (heading, color) => L.divIcon({
+    html: `<div style="transform:rotate(${heading}deg);font-size:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4))">🚛</div>`,
+    iconSize:[28,28], iconAnchor:[14,14], className:''
+  })
+
+Smooth animation between WS ticks (replace instant setLatLng):
+  function animateMarker(marker, from, to, duration=2800) {
+    const start = performance.now()
+    function step(now) {
+      const t = Math.min((now-start)/duration, 1)
+      marker.setLatLng([from[0]+(to[0]-from[0])*t, from[1]+(to[1]-from[1])*t])
+      if(t<1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+
+Polyline split at truck's current position:
+  Completed segment: gray, opacity:0.4, weight:3
+  Remaining segment: blue, opacity:0.8, weight:3
+  Update split on every WS tick using waypoint_index
+
+Disruption visual feedback:
+  traffic → orange pulse on marker
+  weather → "🌧" badge near marker
+  closure → "Rerouting..." animated badge
+  rest   → slow pulse, "Parked" label
+
+Dashboard SimulationControls component:
+  [▶ Start] [⏸ Pause] [⏹ Stop] — POST /simulator/start|pause|stop
+  Speed: 1x/2x/5x/10x slider → backend scales tick interval accordingly
+  Truck count: 1–20 slider
+  [Inject Disruption] → manual trigger
+  Live stats: X moving · Y delayed · avg speed Z kmh · updated {time}

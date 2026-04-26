@@ -61,8 +61,8 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="overflow-hidden lg:col-span-2">
+      <div className="grid grid-cols-1 gap-4 lg:h-[560px] lg:grid-cols-3">
+        <Card className="flex flex-col overflow-hidden lg:col-span-2">
           <div className="flex items-center justify-between border-b border-border px-5 py-3">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Live fleet</p>
@@ -76,7 +76,9 @@ export default function DashboardPage() {
               <Legend color="#f87171" label="High" />
             </div>
           </div>
-          <FleetMap trucks={fleet?.trucks ?? []} onOptimize={setOptimizeId} />
+          <div className="relative min-h-[420px] flex-1">
+            <FleetMap trucks={fleet?.trucks ?? []} onOptimize={setOptimizeId} />
+          </div>
         </Card>
 
         <Card className="flex flex-col overflow-hidden">

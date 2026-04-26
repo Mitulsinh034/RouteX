@@ -16,6 +16,7 @@ import { RiskGauge } from "@/components/RiskGauge";
 import { RouteComparisonModal } from "@/components/RouteComparisonModal";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
+import { splitPolylineAtPoint, toLatLngArray } from "@/lib/route";
 import { useToast } from "@/hooks/use-toast";
 import { CheckCircle2, XCircle, MapPin } from "lucide-react";
 import {
@@ -155,8 +156,24 @@ export default function ShipmentDetailPage({ id }: { id: string }) {
               <Marker position={[data.originLat, data.originLng]} icon={dot("#10b981")} />
               <Marker position={[data.destLat, data.destLng]} icon={dot("#0284c7")} />
               <Marker position={[data.currentLat, data.currentLng]} icon={dot(data.riskScore > 0.6 ? "#ef4444" : "#f59e0b")} />
-              <Polyline positions={[[data.originLat, data.originLng], [data.currentLat, data.currentLng]]} pathOptions={{ color: "#10b981", weight: 3 }} />
-              <Polyline positions={[[data.currentLat, data.currentLng], [data.destLat, data.destLng]]} pathOptions={{ color: "#94a3b8", weight: 2, dashArray: "4 6" }} />
+              {(() => {
+                const wps = toLatLngArray(data.waypoints);
+                if (wps.length >= 2) {
+                  const { completed, remaining } = splitPolylineAtPoint(data.waypoints, data.currentLat, data.currentLng);
+                  return (
+                    <>
+                      <Polyline positions={completed} pathOptions={{ color: "#10b981", weight: 4, opacity: 0.85 }} />
+                      <Polyline positions={remaining} pathOptions={{ color: "#94a3b8", weight: 3, dashArray: "6 6", opacity: 0.85 }} />
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    <Polyline positions={[[data.originLat, data.originLng], [data.currentLat, data.currentLng]]} pathOptions={{ color: "#10b981", weight: 3 }} />
+                    <Polyline positions={[[data.currentLat, data.currentLng], [data.destLat, data.destLng]]} pathOptions={{ color: "#94a3b8", weight: 2, dashArray: "4 6" }} />
+                  </>
+                );
+              })()}
             </MapContainer>
           </div>
         </Card>

@@ -532,10 +532,15 @@ components:
         weightKg: { type: number }
         vehicleId: { type: string, nullable: true }
         progress: { type: number }
+        waypoints:
+          type: array
+          items:
+            type: array
+            items: { type: number }
         etaIso: { type: string }
         slaIso: { type: string }
         createdAt: { type: string }
-      required: [id, trackingCode, origin, destination, originLat, originLng, destLat, destLng, currentLat, currentLng, status, riskScore, priority, cargoType, weightKg, progress, etaIso, slaIso, createdAt]
+      required: [id, trackingCode, origin, destination, originLat, originLng, destLat, destLng, currentLat, currentLng, status, riskScore, priority, cargoType, weightKg, progress, waypoints, etaIso, slaIso, createdAt]
 
     ShipmentList:
       type: object
@@ -643,13 +648,18 @@ components:
         waypoints:
           type: array
           items: { $ref: "#/components/schemas/RouteWaypoint" }
+        polyline:
+          type: array
+          items:
+            type: array
+            items: { type: number }
         distanceKm: { type: number }
         estimatedTimeMin: { type: number }
         riskScore: { type: number }
         etaIso: { type: string }
         cost: { $ref: "#/components/schemas/CostBreakdown" }
         recommendation: { type: string }
-      required: [id, label, waypoints, distanceKm, estimatedTimeMin, riskScore, etaIso, cost, recommendation]
+      required: [id, label, waypoints, polyline, distanceKm, estimatedTimeMin, riskScore, etaIso, cost, recommendation]
 
     OptimizeRoutesResponse:
       type: object
@@ -805,11 +815,22 @@ components:
         trackingCode: { type: string }
         lat: { type: number }
         lng: { type: number }
+        heading: { type: number }
         speedKph: { type: number }
         riskScore: { type: number }
         status: { type: string }
         progress: { type: number }
-      required: [id, trackingCode, lat, lng, speedKph, riskScore, status, progress]
+        waypointIndex: { type: integer }
+        totalWaypoints: { type: integer }
+        disruption:
+          type: object
+          nullable: true
+          properties:
+            type: { type: string }
+            label: { type: string }
+            until: { type: number }
+          required: [type, label, until]
+      required: [id, trackingCode, lat, lng, heading, speedKph, riskScore, status, progress, waypointIndex, totalWaypoints]
 
     FleetSnapshot:
       type: object

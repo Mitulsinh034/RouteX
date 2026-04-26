@@ -27,6 +27,7 @@ export * from "./latLng";
 export * from "./listAlertsParams";
 export * from "./listShipmentsParams";
 export * from "./liveTruck";
+export * from "./liveTruckDisruption";
 export * from "./loginRequest";
 export * from "./okResponse";
 export * from "./optimizeRoutesRequest";

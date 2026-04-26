@@ -124,7 +124,9 @@ export default function TrackingPage() {
 
           {routes && routes.map((r) => {
             const isBest = r.id === bestId;
-            const positions = r.waypoints.map((w) => [w.lat, w.lng] as [number, number]);
+            const positions = (r.polyline && r.polyline.length >= 2
+              ? r.polyline
+              : r.waypoints.map((w) => [w.lat, w.lng])) as [number, number][];
             const color = isBest ? "#10b981" : r.riskScore > 0.6 ? "#ef4444" : "#94a3b8";
             return (
               <Polyline

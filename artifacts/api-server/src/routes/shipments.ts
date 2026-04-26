@@ -5,6 +5,7 @@ import { CreateShipmentBody } from "@workspace/api-zod";
 import { requireAuth } from "../lib/auth";
 import { scoreShipmentRisk } from "../lib/aiScore";
 import { reloadTrucks } from "../lib/simulator";
+import { getRoadRoute } from "../lib/osrm";
 
 const router: IRouter = Router();
 router.use(requireAuth);
@@ -30,6 +31,7 @@ function serializeShipment(s: typeof shipmentsTable.$inferSelect) {
     weightKg: s.weightKg,
     vehicleId: s.vehicleId ?? null,
     progress: s.progress,
+    waypoints: (s.waypoints ?? []) as number[][],
     etaIso: s.etaIso.toISOString(),
     slaIso: s.slaIso.toISOString(),
     createdAt: s.createdAt.toISOString(),
@@ -61,6 +63,8 @@ router.post("/shipments", async (req, res): Promise<void> => {
   const trackingCode = `RX${Math.floor(100000 + Math.random() * 899999)}`;
   const eta = new Date(Date.now() + Math.max(2, data.slaHours - 2) * 60 * 60 * 1000);
   const sla = new Date(Date.now() + data.slaHours * 60 * 60 * 1000);
+  const route = await getRoadRoute(data.originLat, data.originLng, data.destLat, data.destLng);
+
   const [shipment] = await db
     .insert(shipmentsTable)
     .values({
@@ -79,6 +83,7 @@ router.post("/shipments", async (req, res): Promise<void> => {
       cargoType: data.cargoType,
       weightKg: data.weightKg,
       progress: 0,
+      waypoints: route.waypoints as number[][],
       etaIso: eta,
       slaIso: sla,
     })
@@ -209,9 +214,27 @@ router.get("/shipments/:id/traffic", async (req, res): Promise<void> => {
     .where(eq(telemetryTable.shipmentId, id))
     .orderBy(desc(telemetryTable.timestamp))
     .limit(1);
-  const dx = s.destLng - s.currentLng;
-  const dy = s.destLat - s.currentLat;
-  const heading = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360;
+  const wps = (s.waypoints ?? []) as number[][];
+  let hdx = s.destLng - s.currentLng;
+  let hdy = s.destLat - s.currentLat;
+  if (wps.length >= 2) {
+    let bestIdx = 0;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < wps.length - 1; i++) {
+      const p = wps[i]!;
+      const dLat = p[0]! - s.currentLat;
+      const dLng = p[1]! - s.currentLng;
+      const d = dLat * dLat + dLng * dLng;
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    const next = wps[Math.min(wps.length - 1, bestIdx + 1)]!;
+    hdy = next[0]! - s.currentLat;
+    hdx = next[1]! - s.currentLng;
+  }
+  const heading = ((Math.atan2(hdx, hdy) * 180) / Math.PI + 360) % 360;
   const seed = Math.abs(s.id.charCodeAt(0) + s.id.charCodeAt(s.id.length - 1));
   const trafficIndex = Math.min(1, 0.2 + (seed % 70) / 100 + s.riskScore * 0.3);
   const weatherList = [

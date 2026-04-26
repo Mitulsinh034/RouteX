@@ -19,7 +19,7 @@ router.post("/routes/optimize", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Shipment not found" });
     return;
   }
-  const routes = optimizeRoutes(s);
+  const routes = await optimizeRoutes(s);
   res.json({ shipmentId: s.id, routes });
 });
 

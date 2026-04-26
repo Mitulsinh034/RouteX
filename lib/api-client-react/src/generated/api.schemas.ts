@@ -73,6 +73,7 @@ export interface Shipment {
   weightKg: number;
   vehicleId?: string | null;
   progress: number;
+  waypoints: number[][];
   etaIso: string;
   slaIso: string;
   createdAt: string;
@@ -152,6 +153,7 @@ export interface RouteOption {
   id: string;
   label: string;
   waypoints: RouteWaypoint[];
+  polyline: number[][];
   distanceKm: number;
   estimatedTimeMin: number;
   riskScore: number;
@@ -263,15 +265,25 @@ export interface SimulatorStatus {
   disruptionsInjected: number;
 }
 
+export type LiveTruckDisruption = {
+  type: string;
+  label: string;
+  until: number;
+} | null;
+
 export interface LiveTruck {
   id: string;
   trackingCode: string;
   lat: number;
   lng: number;
+  heading: number;
   speedKph: number;
   riskScore: number;
   status: string;
   progress: number;
+  waypointIndex: number;
+  totalWaypoints: number;
+  disruption?: LiveTruckDisruption;
 }
 
 export interface FleetSnapshot {
